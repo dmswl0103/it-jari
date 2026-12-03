@@ -8,6 +8,12 @@ screenshots/
 .DS_Store
 .vscode/
 *.tsbuildinfo
+# 배포 env 실파일 (example 만 추적)
+deploy/env/*.env
+deploy/IMAGE_VERSION
+test-results/
+playwright-report/
+/build/
 
 # 비밀 키 — 절대 올리지 않기
 *.key

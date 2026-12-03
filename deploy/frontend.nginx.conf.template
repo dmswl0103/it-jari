@@ -1,0 +1,68 @@
+# frontend 컨테이너 안쪽 nginx.
+#   /it_jari/       → 빌드된 화면 (Vite base = /it_jari/)
+#   /it_jari/api/   → backend:${SERVER_PORT}/api/  (compose 네트워크)
+# nginx 이미지가 기동 때 환경변수가 있는 ${...} 만 채운다 ($host 같은 nginx 변수는 그대로).
+# 서버 nginx 는 /it_jari/ 를 그대로(경로 유지) 이 컨테이너로 넘긴다.
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    # 리다이렉트를 상대 경로로 (컨테이너 포트 80·http 가 Location 에 박히지 않게)
+    absolute_redirect off;
+
+    # backend 컨테이너가 다시 뜨면 IP 가 바뀐다 — Docker 내부 DNS 로 매번 다시 찾는다
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $backend http://backend:${SERVER_PORT};
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location = / {
+        return 302 /it_jari/;
+    }
+    location = /it_jari {
+        return 301 /it_jari/;
+    }
+
+    # 실시간 알림(SSE) — 버퍼링 끔. 서버 nginx 도 버퍼링을 끄도록 X-Accel-Buffering 을 넘긴다.
+    location = /it_jari/api/events {
+        rewrite ^/it_jari/(.*)$ /$1 break;
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_pass_header X-Accel-Buffering;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+        gzip off;
+    }
+
+    location /it_jari/api/ {
+        rewrite ^/it_jari/(.*)$ /$1 break;
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        # 서버 nginx 가 붙인 진짜 IP 를 이어서 넘긴다 (backend 는 trustProxy)
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        client_max_body_size 1m;
+    }
+
+    # 파일 이름에 해시가 붙은 빌드 결과물은 오래 캐시
+    location /it_jari/assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # 화면 — 해시 라우터라 index.html 하나로 충분. 배포하면 바로 보이게 캐시하지 않는다.
+    location /it_jari/ {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /it_jari/index.html;
+    }
+}

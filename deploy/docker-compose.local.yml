@@ -1,0 +1,22 @@
+# local — 개발 머신. 포트는 127.0.0.1 에만, 죽으면 그냥 죽는다(재시작 X).
+#   전체 도커:     ./scripts/start.sh local          → http://localhost:8088/it_jari/
+#   DB 만 + npm:   ./scripts/start.sh local db       → 저장소 맨 위에서 npm run dev   (API 를 npm 으로 띄울 땐 backend 컨테이너를 끄세요 — 같은 8787)
+
+services:
+  db:
+    container_name: itjari-db-local
+    restart: "no"
+    ports:
+      - "127.0.0.1:${DB_PORT_LOCAL:-3307}:3306"
+
+  backend:
+    container_name: itjari-backend-local
+    restart: "no"
+    ports:
+      - "127.0.0.1:${SERVER_PORT}:${SERVER_PORT}"
+
+  frontend:
+    container_name: itjari-frontend-local
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8088}:80"

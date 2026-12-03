@@ -1,17 +1,39 @@
-# 푸시·PR마다 타입 검사와 빌드가 통과하는지 확인해요.
+# 푸시·PR마다: 웹 빌드, 백엔드 타입 검사·단위 테스트, 앱 분석·테스트
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, platform]
   pull_request:
 jobs:
-  build:
+  web:
     runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  app:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter test --dart-define-from-file=env/prod.json test/env_test.dart

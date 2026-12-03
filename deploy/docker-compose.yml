@@ -1,0 +1,67 @@
+# 공통 정의 — 단독 사용 금지. 환경별 override 와 함께 쓴다 (scripts/compose.sh 가 조립).
+#   docker compose -f docker-compose.yml -f docker-compose.<env>.yml --env-file env/<env>.env ...
+#
+# 포트 노출 / restart / container_name 은 여기 두지 않는다 — 환경마다 다르고,
+# compose 의 리스트 병합(ports)은 override 가 덮는 게 아니라 누적이라 base 에 두면 중복 바인딩이 된다.
+#
+#   db        mysql:8.4         호스트 포트 미노출 (local 만 127.0.0.1:3307 — npm run dev 용)
+#   backend   itjari/backend    :SERVER_PORT(8787)  Node + Fastify. 기동 때 server/migrations/*.sql 자동 적용
+#   frontend  itjari/frontend   :80    nginx — /it_jari/ 화면 + /it_jari/api/ → backend
+
+name: itjari
+
+services:
+  db:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?env 에 DB_ROOT_PASSWORD 필요}
+      MYSQL_DATABASE: ${DB_NAME:-itjari}
+      MYSQL_USER: ${DB_USER:-itjari}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?env 에 DB_PASSWORD 필요}
+      TZ: UTC
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    image: ${BACKEND_IMAGE:-itjari/backend:local}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Seoul
+      PORT: ${SERVER_PORT:?env 에 SERVER_PORT 필요 (8787)}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-itjari}
+      DB_USER: ${DB_USER:-itjari}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?env 에 JWT_SECRET 필요 (openssl rand -base64 48)}
+      BANK_INFO: ${BANK_INFO:-}
+      RATE_LIMIT_SCALE: ${RATE_LIMIT_SCALE:-1}
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    image: ${FRONTEND_IMAGE:-itjari/frontend:local}
+    environment:
+      # 컨테이너 nginx 가 /it_jari/api/ 를 backend:<이 포트> 로 넘긴다 (frontend.nginx.conf.template)
+      SERVER_PORT: ${SERVER_PORT:?env 에 SERVER_PORT 필요 (8787)}
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

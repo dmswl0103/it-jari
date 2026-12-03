@@ -1,0 +1,27 @@
+{
+  "name": "itjari-server",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.ts",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.ts",
+    "seed": "node --disable-warning=ExperimentalWarning src/scripts/seed.ts",
+    "admin": "node --disable-warning=ExperimentalWarning src/scripts/admin.ts",
+    "smoke": "node --disable-warning=ExperimentalWarning src/scripts/smoke.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.6.0",
+    "mysql2": "^3.15.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}

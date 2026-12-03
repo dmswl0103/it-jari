@@ -1,0 +1,23 @@
+{
+  // 백엔드는 빌드 없이 Node가 .ts를 바로 실행해요(타입 지우기). 그래서:
+  //  - import 경로에 .ts 확장자를 붙이고 (allowImportingTsExtensions)
+  //  - 타입은 import type으로만 가져오고 (verbatimModuleSyntax)
+  //  - enum 같은 문법을 막아요 (erasableSyntaxOnly)
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test", "../shared"]
+}

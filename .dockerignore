@@ -1,0 +1,14 @@
+# 빌드 컨텍스트 = 저장소 맨 위 (shared/ 를 백엔드·프런트가 같이 써서)
+**/node_modules
+**/dist
+.git
+.github
+docs
+screenshots
+deploy/env
+deploy/scripts
+deploy/IMAGE_VERSION
+**/*.env
+.env*
+*.log
+**/.DS_Store

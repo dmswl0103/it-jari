@@ -1,0 +1,4 @@
+{
+  "ENV": "prod",
+  "API_BASE": "https://home.goldenmine.kr/it_jari/api"
+}
