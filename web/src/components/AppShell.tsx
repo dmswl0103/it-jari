@@ -68,11 +68,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <p className="mt-10 text-sm text-sub">in-it · 인천대학교</p>
       </aside>
 
-      {/* 아이폰 틀 — 넓은 화면에서는 420×880 으로 그린 뒤 배율만 바꿔요. 자리(바깥 상자)는 줄어든 크기만큼만 차지해요 */}
+      {/* 아이폰 틀 — 넓은 화면에서는 420×880 으로 그린 뒤 배율만 바꿔요. 자리(바깥 상자)는 줄어든 크기만큼만 차지해요.
+          배율은 transform: scale 이 아니라 zoom 으로 걸어요: transform 으로 줄이면 sticky 머리글·탭 막대가
+          스크롤 위치마다 다른 소수점 자리에 놓여서 1~2픽셀씩 떨려 보여요 */}
       <div className="sm:relative sm:shrink-0" style={scale !== 1 ? { width: PHONE_W * scale, height: PHONE_H * scale } : undefined}>
         <div
-          style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
-          className="relative flex min-h-dvh w-full origin-top-left flex-col bg-white sm:h-[880px] sm:min-h-0 sm:w-[420px] sm:overflow-hidden sm:rounded-[54px] sm:shadow-phone"
+          style={scale !== 1 ? { zoom: scale } : undefined}
+          className="relative flex min-h-dvh w-full flex-col bg-white sm:h-[880px] sm:min-h-0 sm:w-[420px] sm:overflow-hidden sm:rounded-[54px] sm:shadow-phone"
         >
           <Splash />
           <StatusBar />
